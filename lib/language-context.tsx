@@ -7,67 +7,65 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Language, translations } from "./translations";
+import { Language, TranslationContent, translations } from "./translations";
 
 type LanguageContextType = {
   lang: Language;
   setLang: (lang: Language) => void;
-  t: (typeof translations)["en"];
+  t: TranslationContent;
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(
   undefined,
 );
 
-// Deteksi bahasa dari preferensi browser / lokasi
+function isValidLang(value: string | null): value is Language {
+  return value === "id" || value === "en" || value === "ja";
+}
+
 function detectLanguage(): Language {
   if (typeof window === "undefined") return "id";
 
-  // Cek localStorage dulu (override manual user)
-  const stored = localStorage.getItem("aksara-lang") as Language | null;
-  if (stored && (stored === "en" || stored === "id")) return stored;
+  // 1. User manual preference in localStorage
+  const stored = localStorage.getItem("aksara-lang");
+  if (isValidLang(stored)) return stored;
 
-  // Cek cookie dari middleware (deteksi IP / negara)
+  // 2. Geo IP cookie from middleware/proxy
   const countryCookie = document.cookie
     .split("; ")
     .find((row) => row.startsWith("aksara-country="));
   if (countryCookie) {
-    const country = countryCookie.split("=")[1];
-    // Jika negara bukan Indonesia, gunakan bahasa Inggris
-    if (country && country !== "ID") {
-      return "en";
-    }
+    const country = countryCookie.split("=")[1]?.toUpperCase();
+    if (country === "JP") return "ja";
+    if (country === "ID") return "id";
+    if (country) return "en";
   }
 
-  // Default: Bahasa Indonesia
+  // 3. Browser language fallback
+  const navLang = navigator.language?.toLowerCase() || "";
+  if (navLang.startsWith("ja")) return "ja";
+  if (navLang.startsWith("en")) return "en";
+
   return "id";
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>("id");
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const detected = detectLanguage();
     setLangState(detected);
-    setMounted(true);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = translations[lang].meta.title;
+  }, [lang]);
 
   const setLang = (newLang: Language) => {
     setLangState(newLang);
     localStorage.setItem("aksara-lang", newLang);
   };
-
-  if (!mounted) {
-    // Render dengan default Indonesian saat SSR untuk menghindari hydration mismatch
-    return (
-      <LanguageContext.Provider
-        value={{ lang: "id", setLang, t: translations["id"] }}
-      >
-        {children}
-      </LanguageContext.Provider>
-    );
-  }
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t: translations[lang] }}>

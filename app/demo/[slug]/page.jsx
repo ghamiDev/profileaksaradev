@@ -14,6 +14,12 @@ const DEMO_MAP = {
   "jepara-furniture": "https://jepara-furniture-eosin.vercel.app/",
   vilavinn: "https://vilavinn.vercel.app/",
   "jepata-hub": "https://jepata-hub.vercel.app/",
+  gurukita: "https://gurukita.vercel.app/",
+  rukodigital: "https://rukodigital.vercel.app/",
+  "ruko-digital": "https://rukodigital.vercel.app/",
+  mansionite: "https://mansionite.vercel.app/",
+  "manage-sampahmu": "https://manage-sampahmu.vercel.app/login",
+  "resik-deso": "https://manage-sampahmu.vercel.app/login",
 };
 
 export default async function DemoPage({ params }) {
